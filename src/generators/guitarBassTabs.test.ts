@@ -39,7 +39,8 @@ describe("rhythm, lead and bass drills", () => {
       if (skill.generator === "line_picker") {
         const instrument = config.instrument === "guitar" ? "guitar" : "bass";
         for (const line of config.lines as Line[]) {
-          check(lineTab(instrument, item, line, config.open_strings !== false), `${item}: ${line.text}`);
+          const rootString = config.root_string as number | undefined;
+          check(lineTab(instrument, item, line, config.open_strings !== false, rootString), `${item}: ${line.text}`);
         }
       } else if (skill.generator === "random_chord_picker") {
         const strums = config.strums as Strum[] | undefined;

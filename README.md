@@ -4,7 +4,7 @@ A desktop practice tutor for string players, built with Tauri, React and TypeScr
 
 ## Video tutorials
 
-The genre skills in Rhythm, Lead and Bass, and every Ukulele skill, have a **Tutorial** section on their setup screen. It picks a helpful YouTube video for the skill and shows two alternatives.
+The genre skills in Rhythm, Lead and Bass, the Lead sweep picking and rep builder skills, and every Ukulele skill have a **Tutorial** section on their setup screen. It picks a helpful YouTube video for the skill and shows two alternatives.
 
 ### How a video is picked
 
@@ -39,7 +39,7 @@ Video picking needs a YouTube Data API key:
 
 Without a key, the Tutorial section shows a **Search YouTube** button instead.
 
-Each new pick uses about 106 of the 10,000 free daily quota units. A skill's video is only picked when you open it, but picking for all 41 skills that have a tutorial would cost about 4,350.
+Each new pick uses about 106 of the 10,000 free daily quota units. A skill's video is only picked when you open it, but picking for all 46 skills that have a tutorial would cost about 4,900.
 
 ### Adding a tutorial to another skill
 

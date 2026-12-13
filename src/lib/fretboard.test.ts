@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { placeInPosition, placeLine, scalePosition, writeTab } from "./fretboard";
+import { placeInBox, placeInPosition, placeLine, scalePosition, writeTab } from "./fretboard";
+import { skillsFromMigrations } from "@/test/skillsFromMigrations";
+import type { Line } from "@/generators/linePicker";
+import { pitchClass } from "./theory";
 import { parseTab } from "./tabParser";
 
 const frets = (notes: { string: number; fret: number }[] | null) => notes?.map((n) => `${n.string}:${n.fret}`);
@@ -18,6 +21,34 @@ describe("scalePosition", () => {
     const notes = scalePosition("guitar", 9, [0, 3, 5, 7, 10], Number(position), 2);
     expect(notes.map((n) => n.fret)).toEqual(expected);
     expect(notes.map((n) => n.string)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  });
+});
+
+describe("placeInBox", () => {
+  const PENTATONIC = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27];
+
+  it("puts minor pentatonic box 1 where players learn it", () => {
+    // A minor: frets 5 to 8, two notes on every string.
+    expect(frets(placeInBox("guitar", 9, PENTATONIC, 0))).toEqual([
+      "0:5", "0:8", "1:5", "1:7", "2:5", "2:7", "3:5", "3:7", "4:5", "4:8", "5:5", "5:8",
+    ]);
+    // E minor moves up to the 12th fret instead of using open strings.
+    expect(placeInBox("guitar", 4, [0], 0)).toEqual([{ string: 0, fret: 12 }]);
+    expect(placeInBox("guitar", 7, [0], 0)).toEqual([{ string: 0, fret: 3 }]);
+  });
+
+  it("gives up on a note outside the box", () => {
+    expect(placeInBox("guitar", 9, [0, -2], 0)).toBeNull();
+  });
+
+  it("fits every Solo Lick Reps lick in box 1 for every key", () => {
+    const skill = skillsFromMigrations().get("lead.solo_lick_reps")!;
+    for (const key of skill.config.pool as string[]) {
+      for (const line of skill.config.lines as Line[]) {
+        const offsets = line.steps.filter((s): s is number => typeof s === "number");
+        expect(placeInBox("guitar", pitchClass(key.replace("m", ""))!, offsets, 0), `${key}: ${line.text}`).not.toBeNull();
+      }
+    }
   });
 });
 

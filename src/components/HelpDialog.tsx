@@ -101,7 +101,7 @@ const FEATURES: { name: string; detail: string }[] = [
   {
     name: "Practice paths",
     detail:
-      "Rhythm, Lead, Bass and Ukulele, each a list of skills with generated drills: chords, scale patterns, grooves, riffs and strumming. Rhythm, Lead and Bass also have genre sections, from blues and rock to metal, punk, funk, reggae, country and jazz. Reps add up toward mastery.",
+      "Rhythm, Lead, Bass and Ukulele, each a list of skills with generated drills: chords, scale patterns, sweep arpeggios, grooves, riffs and strumming. Lead has short rep builder loops for solos and riffs. Rhythm, Lead and Bass also have genre sections, from blues and rock to metal, punk, funk, reggae, country and jazz. Reps add up toward mastery.",
   },
   {
     name: "Tutorials",

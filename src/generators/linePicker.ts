@@ -1,6 +1,6 @@
 import type { Generator } from "./types";
 import { pickFromPool } from "./pickFromPool";
-import { placeLine, writeTab, type NeckInstrument, type TabStep } from "@/lib/fretboard";
+import { placeInBox, placeLine, writeTab, type NeckInstrument, type TabStep } from "@/lib/fretboard";
 import { chordNotes, pitchClass } from "@/lib/theory";
 
 /** One way to play over the root: the instruction, then the notes. */
@@ -18,13 +18,16 @@ const DEGREE = /^(R|3|5|7|9)([+-]\d+)?$/;
 
 /**
  * The tab for a line over a root note or chord symbol (like "E" or "Dm7"),
- * in the lowest hand position it fits. Null if it can't be placed.
+ * in the lowest hand position it fits, or, with `rootString`, in the box with
+ * the index finger on the root on that string (see placeInBox) when the line
+ * fits there. Null if it can't be placed.
  */
 export function lineTab(
   instrument: NeckInstrument,
   label: string,
   line: Line,
   allowOpen = true,
+  rootString?: number,
 ): string[] | null {
   const m = /^([A-G][#b]?)(.*)$/.exec(label);
   const rootPc = m ? pitchClass(m[1]) : null;
@@ -44,7 +47,9 @@ export function lineTab(
     offsets.push(tone + Number(d[2] ?? 0));
   }
 
-  const placed = placeLine(instrument, rootPc, offsets, allowOpen);
+  const placed =
+    (rootString !== undefined ? placeInBox(instrument, rootPc, offsets, rootString) : null) ??
+    placeLine(instrument, rootPc, offsets, allowOpen);
   if (!placed) return null;
 
   let next = 0;
@@ -64,6 +69,8 @@ export function lineTab(
  * A root or chord from the pool and a random line from `config.lines`,
  * written out as tab. `config.instrument` is "bass" (the default) or
  * "guitar"; `config.open_strings: false` keeps lines to movable shapes.
+ * `config.root_string` (0 = the lowest string) puts lines in the box most
+ * players learn, with the index finger on the root on that string.
  */
 export const linePicker: Generator = (input, previousLabel) => {
   const label = pickFromPool(input, previousLabel);
@@ -72,11 +79,12 @@ export const linePicker: Generator = (input, previousLabel) => {
 
   const instrument = input.config.instrument === "guitar" ? "guitar" : "bass";
   const allowOpen = input.config.open_strings !== false;
+  const rootString = input.config.root_string as number | undefined;
   const line = lines[Math.floor(Math.random() * lines.length)];
   return {
     label,
     detail: line.text,
-    tab: lineTab(instrument, label, line, allowOpen) ?? undefined,
+    tab: lineTab(instrument, label, line, allowOpen, rootString) ?? undefined,
     tabRoot: pitchClass(/^[A-G][#b]?/.exec(label)?.[0] ?? "") ?? undefined,
   };
 };

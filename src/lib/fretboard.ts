@@ -101,6 +101,35 @@ export function placeLine(
 }
 
 /**
+ * A line placed the way most players learn a box: the index finger on the
+ * root on `rootString`, and every note within the four frets from there. Open
+ * strings aren't used, so a root on the open string moves up to the 12th fret
+ * (E minor box 1 at frets 12 to 15). Null if a note falls outside the box.
+ */
+export function placeInBox(
+  instrument: NeckInstrument,
+  rootPc: number,
+  offsets: number[],
+  rootString: number,
+): FretNote[] | null {
+  const open = OPEN_STRINGS[instrument];
+  const rootOpen = open[rootString];
+  if (rootOpen === undefined) return null;
+  let rootFret = (((rootPc - rootOpen) % 12) + 12) % 12;
+  if (rootFret === 0) rootFret = 12;
+  const placed: FretNote[] = [];
+  for (const offset of offsets) {
+    const pitch = rootOpen + rootFret + offset;
+    const spot = open
+      .map((o, string) => ({ string, fret: pitch - o }))
+      .find((s) => s.fret >= rootFret && s.fret < rootFret + 4);
+    if (!spot) return null;
+    placed.push(spot);
+  }
+  return placed;
+}
+
+/**
  * One standard position of a scale, lowest note first. Position 1 starts on
  * the root on the lowest string and each next position on the next scale
  * note up, with `perString` notes on every string (2 for pentatonic).

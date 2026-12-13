@@ -3,6 +3,7 @@ import { randomChordPicker } from "./randomChordPicker";
 import { scalePatternPicker } from "./scalePatternPicker";
 import { linePicker } from "./linePicker";
 import { cuePicker } from "./cuePicker";
+import { sweepPicker } from "./sweepPicker";
 
 /**
  * The extensibility point for the whole app: a skill row names one of these
@@ -15,6 +16,7 @@ export const GENERATORS: Record<string, Generator> = {
   scale_pattern_picker: scalePatternPicker,
   line_picker: linePicker,
   cue_picker: cuePicker,
+  sweep_picker: sweepPicker,
 };
 
 export type { Generator, Prompt, GeneratorInput } from "./types";
