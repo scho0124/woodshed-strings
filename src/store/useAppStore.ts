@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { ChangeTier } from "@/lib/chordChanges";
 import type { GuitarPath, Profile, Roadmap, RoadmapStage, SkillWithProgress } from "@/lib/types";
 
 export interface SessionConfig {
@@ -17,8 +18,10 @@ export interface ChordChangeSettings {
   tuning: string;
   /** Chords in the looping progression, all shown at once. */
   chordsShown: number;
-  /** Index into the drill's ladder of levels. */
+  /** Index into the session's ladder of levels (sessionLadder in src/lib/chordChanges.ts). */
   startLevel: number;
+  /** Chord changes held at this tier for every level, or null to get harder as the levels climb. */
+  tier: ChangeTier | null;
 }
 
 export type TabSortKey = "title" | "artist" | "tuning" | "created_at";

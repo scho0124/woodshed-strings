@@ -13,7 +13,16 @@ import { TutorialCard } from "@/components/TutorialCard";
 import { TabPreview } from "@/components/TabPreview";
 import { Stepper } from "@/components/Stepper";
 import { ChordChangeSetup, type ChordChangeChoice } from "@/components/ChordChangeSetup";
-import { drillLadder, runBeats, savedLevel } from "@/lib/chordChanges";
+import {
+  TIER_LABELS,
+  drillLadder,
+  runBeats,
+  savedLevel,
+  savedTier,
+  saveTier,
+  sessionLadder,
+  type ChangeTier,
+} from "@/lib/chordChanges";
 import { chordTuning } from "@/lib/tuningChords";
 
 /** Paths whose drills come with a tab: guitar and bass. */
@@ -48,20 +57,30 @@ export function SessionSetup() {
   const [autoProgress, setAutoProgress] = useState(true);
 
   const isChordChanges = skill?.generator_type === "chord_change_drill";
-  const ladder = useMemo(() => drillLadder(config), [config]);
-  const choiceFor = (tuningName: string, chordsShown: number): ChordChangeChoice => {
+  const skillLadder = useMemo(() => drillLadder(config), [config]);
+  /** Where to start in a tuning and tier: the level reached there last time. */
+  const startLevelFor = (tuningName: string, tier: ChangeTier | null) => {
+    const saved = profile && skill ? savedLevel(profile.id, skill.id, tuningName, tier) : null;
+    return Math.min(saved ?? 0, sessionLadder(skillLadder, tier).length - 1);
+  };
+  const choiceFor = (tuningName: string, chordsShown: number, tier: ChangeTier | null): ChordChangeChoice => {
     const tuning = chordTuning(tuningName);
-    const saved = profile && skill ? savedLevel(profile.id, skill.id, tuning.name) : null;
     return {
       tuning: tuning.name,
       selected: tuning.defaults,
       chordsShown,
-      startLevel: Math.min(saved ?? 0, ladder.length - 1),
+      tier,
+      startLevel: startLevelFor(tuning.name, tier),
     };
   };
   const [changeChoice, setChangeChoice] = useState<ChordChangeChoice>(() =>
-    choiceFor(config.default_tuning ?? "Standard", config.default_chords_shown ?? 4),
+    choiceFor(
+      config.default_tuning ?? "Standard",
+      config.default_chords_shown ?? 4,
+      profile && skill ? savedTier(profile.id, skill.id) : null,
+    ),
   );
+  const ladder = useMemo(() => sessionLadder(skillLadder, changeChoice.tier), [skillLadder, changeChoice.tier]);
 
   const minBpm = config.min_bpm ?? 40;
   const maxBpm = config.max_bpm ?? 180;
@@ -98,6 +117,7 @@ export function SessionSetup() {
           : { selected, restSeconds, autoProgress },
       }),
     onSuccess: (session) => {
+      if (isChordChanges) saveTier(profile!.id, skill!.id, changeChoice.tier);
       setSessionConfig({
         sets,
         repsPerSet,
@@ -110,6 +130,7 @@ export function SessionSetup() {
               tuning: changeChoice.tuning,
               chordsShown: changeChoice.chordsShown,
               startLevel: changeChoice.startLevel,
+              tier: changeChoice.tier,
             }
           : undefined,
       });
@@ -157,7 +178,10 @@ export function SessionSetup() {
               ladder={ladder}
               value={changeChoice}
               onChange={(patch) => setChangeChoice((c) => ({ ...c, ...patch }))}
-              onTuningChange={(name) => setChangeChoice((c) => choiceFor(name, c.chordsShown))}
+              onTuningChange={(name) => setChangeChoice((c) => choiceFor(name, c.chordsShown, c.tier))}
+              onTierChange={(tier) =>
+                setChangeChoice((c) => ({ ...c, tier, startLevel: startLevelFor(c.tuning, tier) }))
+              }
             />
           )}
           {TAB_PATHS.includes(skill.path) && !isChordChanges && (
@@ -268,6 +292,10 @@ export function SessionSetup() {
                   <span>
                     {changeChoice.chordsShown} of {changeChoice.selected.length}
                   </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-ink-muted">Chord changes</span>
+                  <span>{changeChoice.tier ? TIER_LABELS[changeChoice.tier] : "Climb with levels"}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-ink-muted">Starting level</span>

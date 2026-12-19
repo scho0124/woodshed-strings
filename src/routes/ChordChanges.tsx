@@ -24,6 +24,7 @@ import {
   progressionCosts,
   runBeats,
   saveLevel,
+  sessionLadder,
   strumsPerChord,
 } from "@/lib/chordChanges";
 import { chordTuning, soundingName } from "@/lib/tuningChords";
@@ -50,7 +51,8 @@ export function ChordChanges() {
   const settings = cfg?.chordChanges;
 
   const tuning = chordTuning(settings?.tuning);
-  const ladder = useMemo(() => drillLadder(skill?.config ?? {}), [skill]);
+  const heldTier = settings?.tier ?? null;
+  const ladder = useMemo(() => sessionLadder(drillLadder(skill?.config ?? {}), heldTier), [skill, heldTier]);
   const loops = Number(skill?.config.loops ?? 2);
   const chordsShown = settings?.chordsShown ?? 4;
   const pool = cfg?.selectedPoolItems ?? [];
@@ -198,7 +200,7 @@ export function ChordChanges() {
     if (nextLevel.tier !== level.tier) {
       setChords(buildProgression(pool, tuning.shapes, chordsShown, nextLevel.tier, Math.random, chords));
     }
-    if (profile && skill) saveLevel(profile.id, skill.id, tuning.name, next.level);
+    if (profile && skill) saveLevel(profile.id, skill.id, tuning.name, heldTier, next.level);
 
     if (repIndex + 1 < cfg!.repsPerSet) {
       setRepIndex((r) => r + 1);

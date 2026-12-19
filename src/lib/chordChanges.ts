@@ -6,6 +6,8 @@ import type { ChordShape } from "./chordShapes";
  * step at a time: fewer strums before each change, faster tempos, harder
  * picking (eighth-note downstrokes, upstrokes only), and progressions whose
  * changes move the hand further, from adding a finger to a new hand shape.
+ * Players can instead hold the changes at one tier and climb only the
+ * strumming and tempo (fixedTierLadder).
  */
 
 // ---------------------------------------------------------------------------
@@ -266,6 +268,32 @@ export function drillLadder(config: Record<string, unknown>): DrillLevel[] {
   return valid ? ladder : DEFAULT_LADDER;
 }
 
+/**
+ * The ladder with every level's chord changes held at one tier, for players
+ * who pick how hard the changes are themselves. Levels then only make the
+ * strumming and the tempo harder: each strum step of the ladder once (at the
+ * lowest tempo it appears with), from the most beats per chord to the fewest,
+ * and the tempo never drops from one level to the next.
+ */
+export function fixedTierLadder(ladder: DrillLevel[], tier: ChangeTier): DrillLevel[] {
+  const steps = new Map<string, { level: DrillLevel; first: number }>();
+  ladder.forEach((level, i) => {
+    const key = `${level.pattern}|${level.beats}`;
+    const seen = steps.get(key);
+    if (!seen) steps.set(key, { level: { ...level, tier }, first: i });
+    else seen.level.bpmAdd = Math.min(seen.level.bpmAdd, level.bpmAdd);
+  });
+  let bpmAdd = 0;
+  return [...steps.values()]
+    .sort((a, b) => b.level.beats - a.level.beats || a.first - b.first)
+    .map(({ level }) => ({ ...level, bpmAdd: (bpmAdd = Math.max(bpmAdd, level.bpmAdd)) }));
+}
+
+/** The ladder a session climbs: the skill's own, or with the changes held at the tier the player picked. */
+export function sessionLadder(ladder: DrillLevel[], tier: ChangeTier | null): DrillLevel[] {
+  return tier ? fixedTierLadder(ladder, tier) : ladder;
+}
+
 export function describeLevel(level: DrillLevel): string {
   const strums = strumsPerChord(level.pattern, level.beats);
   return `${TIER_LABELS[level.tier]} · ${STRUM_PATTERNS[level.pattern].name} · ${strums} strum${strums === 1 ? "" : "s"} per chord`;
@@ -320,27 +348,45 @@ export const TIER_COLORS: Record<ChangeTier, string> = {
 // Where the player left off
 
 const LEVEL_KEY = "woodshed.chordChanges.level";
+const TIER_KEY = "woodshed.chordChanges.tier";
 
-function levelKey(profileId: string, skillId: string, tuning: string) {
-  return `${profileId}|${skillId}|${tuning}`;
+/** A held tier has its own ladder, so its own place on it; the climbing ladder keeps the original key. */
+function levelKey(profileId: string, skillId: string, tuning: string, tier: ChangeTier | null) {
+  return tier ? `${profileId}|${skillId}|${tuning}|${tier}` : `${profileId}|${skillId}|${tuning}`;
 }
 
-/** The level a profile reached last time in this tuning, so the next session can start there. */
-export function savedLevel(profileId: string, skillId: string, tuning: string): number | null {
+function readStore(key: string): Record<string, unknown> {
   try {
-    const saved = JSON.parse(localStorage.getItem(LEVEL_KEY) ?? "{}")[levelKey(profileId, skillId, tuning)];
-    return typeof saved === "number" ? saved : null;
+    return JSON.parse(localStorage.getItem(key) ?? "{}");
   } catch {
-    return null;
+    return {};
   }
 }
 
-export function saveLevel(profileId: string, skillId: string, tuning: string, level: number) {
+function writeStore(key: string, id: string, value: unknown) {
   try {
-    const all = JSON.parse(localStorage.getItem(LEVEL_KEY) ?? "{}");
-    all[levelKey(profileId, skillId, tuning)] = level;
-    localStorage.setItem(LEVEL_KEY, JSON.stringify(all));
+    localStorage.setItem(key, JSON.stringify({ ...readStore(key), [id]: value }));
   } catch {
-    // Storage can be unavailable; the next session then starts at level 1.
+    // Storage can be unavailable; the next session then starts from the defaults.
   }
+}
+
+/** The level a profile reached last time in this tuning and tier, so the next session can start there. */
+export function savedLevel(profileId: string, skillId: string, tuning: string, tier: ChangeTier | null): number | null {
+  const saved = readStore(LEVEL_KEY)[levelKey(profileId, skillId, tuning, tier)];
+  return typeof saved === "number" ? saved : null;
+}
+
+export function saveLevel(profileId: string, skillId: string, tuning: string, tier: ChangeTier | null, level: number) {
+  writeStore(LEVEL_KEY, levelKey(profileId, skillId, tuning, tier), level);
+}
+
+/** The tier a profile held the changes at last time, or null if they climbed with the levels. */
+export function savedTier(profileId: string, skillId: string): ChangeTier | null {
+  const saved = readStore(TIER_KEY)[`${profileId}|${skillId}`];
+  return typeof saved === "string" && saved in TIER_LABELS ? (saved as ChangeTier) : null;
+}
+
+export function saveTier(profileId: string, skillId: string, tier: ChangeTier | null) {
+  writeStore(TIER_KEY, `${profileId}|${skillId}`, tier);
 }

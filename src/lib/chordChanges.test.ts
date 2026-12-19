@@ -7,6 +7,8 @@ import {
   changeTier,
   chordStrokes,
   drillLadder,
+  fixedTierLadder,
+  sessionLadder,
   gradeRun,
   levelChanges,
   progressionCosts,
@@ -120,6 +122,25 @@ describe("the ladder", () => {
         expect(harder, `level ${i + 1}`).toBe(true);
       }
     }
+  });
+
+  it.each(["easy", "medium", "hard"] as const)("holds %s changes while the strumming climbs", (tier) => {
+    const ladder = fixedTierLadder(DEFAULT_LADDER, tier);
+    expect(ladder.every((l) => l.tier === tier)).toBe(true);
+    expect(new Set(ladder.map((l) => `${l.pattern}|${l.beats}`)).size).toBe(ladder.length);
+    expect(ladder[0]).toEqual({ tier, pattern: "quarters", beats: 8, bpmAdd: 0 });
+    expect(ladder[ladder.length - 1]).toEqual({ tier, pattern: "eighths", beats: 1, bpmAdd: 16 });
+    for (let i = 1; i < ladder.length; i++) {
+      const [a, b] = [ladder[i - 1], ladder[i]];
+      expect(b.beats, `level ${i + 1}`).toBeLessThanOrEqual(a.beats);
+      expect(b.bpmAdd, `level ${i + 1}`).toBeGreaterThanOrEqual(a.bpmAdd);
+      expect(levelChanges(a, b).length, `level ${i + 1}`).toBeGreaterThan(0);
+    }
+  });
+
+  it("climbs the skill's own ladder unless a tier is held", () => {
+    expect(sessionLadder(DEFAULT_LADDER, null)).toBe(DEFAULT_LADDER);
+    expect(sessionLadder(DEFAULT_LADDER, "hard")).toEqual(fixedTierLadder(DEFAULT_LADDER, "hard"));
   });
 
   it("uses a skill's own ladder only when it is valid", () => {
